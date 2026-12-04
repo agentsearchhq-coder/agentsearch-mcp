@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0 (2026-12-03)
+
+- **Card-paid prepaid API keys (no crypto wallet).** Set `AGENTSEARCH_CARD_KEY=as_live_...` (bought by card at https://agentsearchhq.com/pricing#card, packs from $5) and every tool (web search, news, extract, render, search_and_read, screenshot) calls `https://api.agentsearchhq.com/v1/{tool}` with `Authorization: Bearer` and pays from the key's balance at the same per-call prices as x402 (search $0.003, news $0.003, extract $0.002, render $0.005, search_and_read $0.005, screenshot $0.004), charged only on success. Results include `billing` (charged, balance, low_balance) from the `X-AgentSearch-*` headers.
+- Precedence: `AGENTSEARCH_BASE_URL` (self-hosted) > card API key > wallet key (x402 direct/Pocket) > free relay. An explicit `AGENTSEARCH_MODE=free` keeps search, news, search_and_read and screenshot on the free relay while extract/render use the key.
+- `AGENTSEARCH_API_KEY` keeps its self-hosted meaning; it is used as a card key only when it starts with `as_live_` and `AGENTSEARCH_BASE_URL` is unset.
+- Clear errors for 401 (fix/replace key), 402 (top up, with the `top_up` links), 403 (suspended), 429 (back off) and 4xx input errors (not retryable). The key is never logged or echoed (startup shows only a `sha256:` fingerprint); it is sent only over HTTPS (`AGENTSEARCH_API_URL` override must be https or localhost).
+- Free-tier limit messages, the no-wallet setup message and all six tool descriptions now mention the card option (pricing#card) alongside the wallet. Free search stays 25 free searches per IP in total (lifetime).
+- Without a card key, behavior is unchanged from 1.8.7. Metadata: server.json, manifest.json (user_config `AGENTSEARCH_CARD_KEY`), smithery.yaml (`cardKey`), .env.example, README, llms-install.md, GEMINI.md.
+
 ## 1.8.7 (2026-11-21)
 
 - News, Search + Read and Screenshot now use the free relay by default, matching search: 10 free calls per IP in total each (lifetime, they do not reset), then pay per call. Extract stays 5/day and render 3/day.

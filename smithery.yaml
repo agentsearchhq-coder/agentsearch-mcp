@@ -1,4 +1,4 @@
-# Smithery start command. Review tools and free search work with no config. With a wallet key, extract ($0.002) and render
+# Smithery start command. Review tools and free search work with no config. With a card-paid API key (cardKey), every tool pays from the key's balance. With a wallet key, extract ($0.002) and render
 # ($0.005) pay per call in USDC on Base over x402 to AgentSearch's own API (search stays free unless mode is paid; paymentRoute=pocket uses the Pocket portal at $0.005),
 # or use your self-hosted API when a base URL is set.
 startCommand:
@@ -6,6 +6,9 @@ startCommand:
   configSchema:
     type: object
     properties:
+      cardKey:
+        type: string
+        description: "Optional card-paid AgentSearch API key (as_live_...), bought by card at https://agentsearchhq.com/pricing#card (packs from $5; no crypto wallet). Every tool then pays from the key's balance at the same per-call prices; takes precedence over the wallet key."
       walletPrivateKey:
         type: string
         description: Optional 64-hex private key of a NEW wallet holding a little USDC on Base. Enables paid extract/render via x402 (extract $0.002, render $0.005, paid to AgentSearch); search stays free unless mode is paid. Used only to sign payments.
@@ -32,6 +35,9 @@ startCommand:
       command: 'node',
       args: ['dist/index.js'],
       env: {
+        ...(config.cardKey
+          ? { AGENTSEARCH_CARD_KEY: config.cardKey }
+          : {}),
         ...(config.walletPrivateKey
           ? { AGENTSEARCH_WALLET_PRIVATE_KEY: config.walletPrivateKey }
           : {}),

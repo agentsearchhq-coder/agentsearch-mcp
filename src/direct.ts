@@ -15,6 +15,7 @@ import { registerExactEvmScheme } from "@x402/evm/exact/client";
 import { privateKeyToAccount } from "viem/accounts";
 import { isSecureOrLocalUrl } from "./client.js";
 import { paidRoute } from "./route.js";
+import { CARD_KEY_SENTENCE } from "./cardkey-text.js";
 import {
   type Accept, atomicToUsd, BASE_NETWORK, DEFAULT_SESSION_CAP_ATOMIC, eqAddr, PortalError, portalErrorInfo,
   post, type PortalOperation, type PortalResult, readWalletKey, selectAccept, sessionBudget, USDC_BASE,
@@ -50,6 +51,7 @@ export const DIRECT_SETUP_MESSAGE = [
   `Paid calls go to AgentSearch's own x402 API by default: search ${DIRECT_PRICES_USD.search}, extract ${DIRECT_PRICES_USD.extract}, render ${DIRECT_PRICES_USD.render}, search_and_read ${DIRECT_PRICES_USD.search_and_read}, news ${DIRECT_PRICES_USD.news}, screenshot ${DIRECT_PRICES_USD.screenshot} per call, paid to AgentSearch at ${DEFAULT_DIRECT_URL} (docs: https://agentsearchhq.com/docs/x402). Spending is capped at $0.020 per call and AGENTSEARCH_MAX_TOTAL_ATOMIC per session (default $1.00). Paid Search + Read, News and Screenshot go to the direct API (they also have a free relay allowance of 10 calls per IP each, like search; they are not on Pocket).`,
   "Set AGENTSEARCH_PAYMENT_ROUTE=pocket to pay through the Pocket Network Agentic Portal instead ($0.005 per call). Or set AGENTSEARCH_BASE_URL to your own self-hosted AgentSearch-compatible API.",
   "Wallet setup takes about 2 minutes: https://agentsearchhq.com/wallet-setup",
+  CARD_KEY_SENTENCE,
 ].join(" ");
 
 function atomicEnv(names: string[], fallback: bigint): bigint {

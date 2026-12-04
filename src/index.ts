@@ -11,6 +11,7 @@ import { hasWalletKey } from "./pocket.js";
 import { paidRoute } from "./route.js";
 import { loadReviewsConfig } from "./reviews-client.js";
 import { createServer } from "./server.js";
+import { cardKeyFingerprint, cardKeySource, readCardKey } from "./cardkey.js";
 
 async function main(): Promise<void> {
   const server = createServer();
@@ -21,7 +22,17 @@ async function main(): Promise<void> {
   // stdout is reserved for MCP JSON-RPC; log to stderr only
   // Never log the wallet key; only the mode.
   const search = backendMode("search");
-  const base =
+  // 1.9.0: card-paid API key. Log only its source env var and a short hash, never the key.
+  let keyNote = "";
+  if (backendMode("extract") === "api-key") {
+    try {
+      const k = readCardKey();
+      keyNote = k ? `card-paid API key from ${cardKeySource()} (${cardKeyFingerprint(k)}): calls go to https://api.agentsearchhq.com/v1/{tool} and pay from the key's balance${search === "api-key" ? "" : "; search, news, search_and_read and screenshot stay on the free tier (AGENTSEARCH_MODE=free)"}` : "";
+    } catch {
+      keyNote = "AGENTSEARCH_CARD_KEY/AGENTSEARCH_API_KEY is set but is not a valid AgentSearch API key (as_live_...): paid calls will return an error until it is fixed";
+    }
+  }
+  const base = keyNote ? keyNote :
     search === "self-hosted"
       ? `base=${process.env.AGENTSEARCH_BASE_URL!.trim().replace(/\/+$/, "")}`
       : searchMode() === "invalid"

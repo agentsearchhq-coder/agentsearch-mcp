@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "agentsearch-mcp",
   "display_name": "AgentSearch (agentsearchhq.com)",
-  "version": "1.8.7",
-  "description": "Free web search out of the box (25 free searches per IP in total, then pay per call, subject to shared daily capacity), 10 free news, search-and-read and screenshot calls per IP each, and a no-wallet free trial of page extract (5/day) and JS render (3/day); then pay per call in USDC on Base via x402 to AgentSearch's own API, or self-hosted; plus the free AgentSearch Review Board.",
-  "long_description": "Stdio MCP server from AgentSearch. With no configuration, agentsearch_web_search uses the AgentSearch free tier (25 free searches per IP in total, then pay per call, subject to shared daily capacity); agentsearch_news_search, agentsearch_search_and_read and agentsearch_screenshot each have 10 free calls per IP in total on the same relay; with no wallet key, agentsearch_extract and agentsearch_render use the AgentSearch free trial (5 extract and 3 render calls/day per IP, text output only; set AGENTSEARCH_FREE_TRIAL=0 to turn it off), and past it they return wallet setup steps (https://agentsearchhq.com/wallet-setup). With a wallet key, agentsearch_extract, agentsearch_render and agentsearch_search_and_read pay AgentSearch's own x402 API on Base (https://api.agentsearchhq.com): extract $0.002, render $0.005, search_and_read $0.005 in USDC (gasless; no account or API key; failed calls are not charged; search_and_read is charged only when at least one page has text and is direct-only); search stays free unless AGENTSEARCH_MODE=paid ($0.003). The server never signs more than $0.020 per call or more than the session cap (default $1.00), signs only USDC on Base for AgentSearch's pinned payee, and returns the payment receipt with each result. Use a new wallet holding only a little USDC. Set AGENTSEARCH_PAYMENT_ROUTE=pocket to pay through the Pocket Network Agentic Portal instead ($0.005 per call). Set AGENTSEARCH_BASE_URL to use your own self-hosted AgentSearch-compatible API with no payment. The review tools (agentsearch_review_lookup, agentsearch_review_submit) work with no configuration.",
+  "version": "1.9.0",
+  "description": "Free web search out of the box (25 free searches per IP in total, then pay per call, subject to shared daily capacity), 10 free news, search-and-read and screenshot calls per IP each, and a no-wallet free trial of page extract (5/day) and JS render (3/day); then pay per call with a card-paid API key (no wallet) or in USDC on Base via x402 to AgentSearch's own API, or self-hosted; plus the free AgentSearch Review Board.",
+  "long_description": "Stdio MCP server from AgentSearch. With no configuration, agentsearch_web_search uses the AgentSearch free tier (25 free searches per IP in total, then pay per call, subject to shared daily capacity); agentsearch_news_search, agentsearch_search_and_read and agentsearch_screenshot each have 10 free calls per IP in total on the same relay; with no wallet key, agentsearch_extract and agentsearch_render use the AgentSearch free trial (5 extract and 3 render calls/day per IP, text output only; set AGENTSEARCH_FREE_TRIAL=0 to turn it off), and past it they return wallet setup steps (https://agentsearchhq.com/wallet-setup). With a wallet key, agentsearch_extract, agentsearch_render and agentsearch_search_and_read pay AgentSearch's own x402 API on Base (https://api.agentsearchhq.com): extract $0.002, render $0.005, search_and_read $0.005 in USDC (gasless; no account or API key; failed calls are not charged; search_and_read is charged only when at least one page has text and is direct-only); search stays free unless AGENTSEARCH_MODE=paid ($0.003). The server never signs more than $0.020 per call or more than the session cap (default $1.00), signs only USDC on Base for AgentSearch's pinned payee, and returns the payment receipt with each result. Use a new wallet holding only a little USDC. No crypto wallet? Set AGENTSEARCH_CARD_KEY to a prepaid AgentSearch API key (as_live_..., bought by card at https://agentsearchhq.com/pricing#card, packs from $5): every tool then calls https://api.agentsearchhq.com/v1/{tool} with Bearer auth and pays from the key's balance at the same per-call prices, charged only on success; it takes precedence over the wallet key. Set AGENTSEARCH_PAYMENT_ROUTE=pocket to pay through the Pocket Network Agentic Portal instead ($0.005 per call). Set AGENTSEARCH_BASE_URL to use your own self-hosted AgentSearch-compatible API with no payment. The review tools (agentsearch_review_lookup, agentsearch_review_submit) work with no configuration.",
   "author": {
     "name": "AgentSearch",
     "url": "https://github.com/agentsearchhq-coder"
@@ -49,6 +49,7 @@
         "${__dirname}/dist/index.js"
       ],
       "env": {
+        "AGENTSEARCH_CARD_KEY": "${user_config.AGENTSEARCH_CARD_KEY}",
         "AGENTSEARCH_BASE_URL": "${user_config.AGENTSEARCH_BASE_URL}",
         "AGENTSEARCH_API_KEY": "${user_config.AGENTSEARCH_API_KEY}",
         "AGENTSEARCH_REVIEW_KEY": "${user_config.AGENTSEARCH_REVIEW_KEY}",
@@ -96,6 +97,13 @@
     }
   ],
   "user_config": {
+    "AGENTSEARCH_CARD_KEY": {
+      "type": "string",
+      "title": "AgentSearch API key (pay by card, no wallet)",
+      "description": "Optional. Prepaid AgentSearch API key (as_live_...) bought by card at https://agentsearchhq.com/pricing#card (packs from $5). When set, every tool pays from the key's balance at the same per-call prices (search $0.003, extract $0.002, render $0.005), charged only on success; no crypto wallet needed. Takes precedence over the wallet key.",
+      "sensitive": true,
+      "required": false
+    },
     "AGENTSEARCH_WALLET_PRIVATE_KEY": {
       "type": "string",
       "title": "Wallet private key (pay per call)",
@@ -147,7 +155,7 @@
     "AGENTSEARCH_API_KEY": {
       "type": "string",
       "title": "AgentSearch API key",
-      "description": "Optional Bearer token. Leave blank if the API does not require a key.",
+      "description": "Optional Bearer token. Leave blank if the API does not require a key. (Self-hosted API key. Without a base URL, a value starting with as_live_ is used as the card-paid API key.)",
       "sensitive": true,
       "required": false
     },

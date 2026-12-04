@@ -91,6 +91,18 @@ With no wallet key, `agentsearch_extract` and `agentsearch_render` use a small f
 
 Fund the wallet with a little USDC **on Base** (for example $1, enough for about 100-140 paid calls). Save the settings file again so Cline restarts the server with the new env.
 
+## Pay by card instead (no crypto wallet, since 1.9.0)
+
+Buy a prepaid AgentSearch API key by card at https://agentsearchhq.com/pricing#card (packs from $5; the key starts with `as_live_` and is shown once). Put it in the same `env` block instead of the wallet key:
+
+```json
+"env": {
+  "AGENTSEARCH_CARD_KEY": "as_live_YOUR_KEY"
+}
+```
+
+Every tool then calls `https://api.agentsearchhq.com/v1/{tool}` with `Authorization: Bearer` and pays from the key's balance at the same per-call prices (search $0.003, news $0.003, extract $0.002, render $0.005, search_and_read $0.005, screenshot $0.004), charged only on success. Precedence: `AGENTSEARCH_BASE_URL` (self-hosted) > card key > wallet key > free tier. Set `AGENTSEARCH_MODE=free` to keep search, news, search_and_read and screenshot on the free tier while extract/render use the key. Docs: https://agentsearchhq.com/docs/api-key
+
 ## Optional self-hosted API
 
 To use your own AgentSearch-compatible API and skip payment, set `AGENTSEARCH_BASE_URL` (no trailing slash). It takes precedence over the free tier and the paid portal. `AGENTSEARCH_API_KEY` is an optional bearer token. The free tier serves search only; do not point `AGENTSEARCH_BASE_URL` at the free-tier host if you need extract or render.

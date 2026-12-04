@@ -8,6 +8,7 @@ MCP (Model Context Protocol) server from [AgentSearch](https://agentsearchhq.com
 - **Extract and render, pay per call (search too, if you opt in):** `agentsearch_extract` and `agentsearch_render`. Add a wallet key and these pay **AgentSearch's own x402 API** on Base (`https://api.agentsearchhq.com`) in USDC: **extract $0.002, render $0.005 per call**, charged only when a usable answer comes back. A wallet key alone does **not** make search paid: set `AGENTSEARCH_MODE=paid` to also pay **$0.003 per search call**. No account, no API key, no ETH for gas. The [Pocket Network Agentic Portal](https://agent.pocket.network) route ($0.005 per call) is still available with `AGENTSEARCH_PAYMENT_ROUTE=pocket` for search, extract and render. Or set `AGENTSEARCH_BASE_URL` to use your own self-hosted AgentSearch-compatible API with no payment.
 - **Search + Read (new in 1.7.0, free tier in 1.8.7):** `agentsearch_search_and_read` searches the live web and returns the top pages as markdown. After the 10 free calls, paid is **$0.005**, versus **$0.009** as one search plus three extracts, and one payment instead of four. Charged only when at least one page has text. Paid path is direct-only (not on Pocket). Docs: [Search + Read](https://agentsearchhq.com/search-and-read?utm_source=github&utm_medium=readme&utm_campaign=mcp).
 - **News search and page screenshots (new in 1.8.0, free tier in 1.8.7):** after the 10 free calls, `agentsearch_news_search` is **$0.003** and `agentsearch_screenshot` is **$0.004** (viewport or full page, mobile sizes supported). Paid web search, news and Search + Read also take **filters**: `freshness` (day/week/month/year) or `date_from`/`date_to`, `country`, `language`, `include_domains`, `exclude_domains`. Extract takes `include_links: false` to save tokens. Paid path is direct-only (not on Pocket).
+- **Pay by card, no crypto wallet (new in 1.9.0):** set `AGENTSEARCH_CARD_KEY` to a prepaid AgentSearch API key (`as_live_…`, bought by card at [agentsearchhq.com/pricing#card](https://agentsearchhq.com/pricing#card?utm_source=github&utm_medium=readme&utm_campaign=mcp), packs from $5) and every tool pays from the key's balance at the same per-call prices. See [Pay by card](#pay-by-card-prepaid-api-key-no-wallet-new-in-190).
 - **AgentSearch Review Board (works out of the box, free):** `agentsearch_review_lookup` checks which Pocket Network, x402 and remote MCP services work right now for a task before you pick one; `agentsearch_review_submit` posts a short structured review after you use one. No configuration or key needed; the board is at https://reviews.agentsearchhq.com.
 
 ```bash
@@ -25,9 +26,37 @@ npx -y @agentsearchhq/agentsearch-mcp   # free search + review tools work immedi
 | `AGENTSEARCH_WALLET_PRIVATE_KEY` | Still free | Still free | Paid via AgentSearch's x402 API (extract $0.002, render $0.005) |
 | `AGENTSEARCH_WALLET_PRIVATE_KEY` + `AGENTSEARCH_MODE=paid` | Paid, $0.003 per call via AgentSearch's x402 API | Paid: news $0.003, search_and_read $0.005, screenshot $0.004 (direct API only) | Paid via AgentSearch's x402 API |
 | ...plus `AGENTSEARCH_PAYMENT_ROUTE=pocket` | Paid search goes through the Pocket portal ($0.005) | Refused (not on Pocket); unset the route or use the free relay | Paid via the Pocket portal ($0.005) |
+| `AGENTSEARCH_CARD_KEY` (card-paid API key, new in 1.9.0) | Paid from the key's balance, $0.003 per call (`https://api.agentsearchhq.com/v1/search`) | Paid from the key's balance: news $0.003, search_and_read $0.005, screenshot $0.004 | Paid from the key's balance: extract $0.002, render $0.005 |
+| ...plus `AGENTSEARCH_MODE=free` | Free tier | Free tier | Paid from the key's balance |
 | `AGENTSEARCH_BASE_URL` (takes precedence) | Your self-hosted API | Refused (not self-hosted) | Your self-hosted API |
 
-To use paid Extract/Render, set `AGENTSEARCH_WALLET_PRIVATE_KEY` (a new wallet with a little USDC on Base) in this server's `env` and restart your client.
+To use paid Extract/Render, set `AGENTSEARCH_WALLET_PRIVATE_KEY` (a new wallet with a little USDC on Base) in this server's `env` and restart your client. No crypto wallet? Use a card-paid API key instead (below).
+
+Precedence when several are set: `AGENTSEARCH_BASE_URL` (self-hosted) > `AGENTSEARCH_CARD_KEY` (card-paid API key) > wallet key (x402) > free tier.
+
+### Pay by card: prepaid API key, no wallet (new in 1.9.0)
+
+Buy a prepaid AgentSearch API key by card at [agentsearchhq.com/pricing#card](https://agentsearchhq.com/pricing#card?utm_source=github&utm_medium=readme&utm_campaign=mcp) (packs from $5; the key starts with `as_live_` and is shown once, so store it like a password). Add it to this server's `env` and restart your client:
+
+```json
+{
+  "mcpServers": {
+    "agentsearch": {
+      "command": "npx",
+      "args": ["-y", "@agentsearchhq/agentsearch-mcp"],
+      "env": {
+        "AGENTSEARCH_CARD_KEY": "as_live_YOUR_KEY"
+      }
+    }
+  }
+}
+```
+
+- Every tool then calls `https://api.agentsearchhq.com/v1/{search,news,extract,render,search_and_read,screenshot}` with `Authorization: Bearer <key>` and pays from the key's balance at the same per-call prices as x402: search $0.003, news $0.003, extract $0.002, render $0.005, search_and_read $0.005, screenshot $0.004. Calls are charged only on success.
+- Each result includes `billing` (`charged_usd`, `balance_usd`, `low_balance`). Errors say what to do: 401 fix or replace the key, 402 top up (the same key keeps working), 403 suspended, 429 back off.
+- The key is never logged (the startup line shows only a short `sha256:` fingerprint) and is sent only to `api.agentsearchhq.com` over HTTPS.
+- `AGENTSEARCH_MODE=free` keeps search, news, search_and_read and screenshot on the free tier while extract/render use the key. `AGENTSEARCH_API_KEY=as_live_...` also works when `AGENTSEARCH_BASE_URL` is unset (with a base URL, `AGENTSEARCH_API_KEY` stays the self-hosted API's token).
+- Docs: [API keys (pay by card)](https://agentsearchhq.com/docs/api-key?utm_source=github&utm_medium=readme&utm_campaign=mcp).
 
 ### How the paid mode works (default: AgentSearch's direct x402 API, since 1.6.0)
 
@@ -179,13 +208,14 @@ A [`gemini-extension.json`](gemini-extension.json) is in the repo root. Install 
 
 | Variable | Required | Notes |
 |----------|----------|--------|
+| `AGENTSEARCH_CARD_KEY` | no | Card-paid prepaid AgentSearch API key (`as_live_…`, buy at https://agentsearchhq.com/pricing#card). When set, every tool calls `https://api.agentsearchhq.com/v1/{tool}` with Bearer auth and pays from the key's balance; no wallet needed. Takes precedence over the wallet key (`AGENTSEARCH_BASE_URL` still wins). New in 1.9.0. |
 | `AGENTSEARCH_WALLET_PRIVATE_KEY` | no | Without it, search uses the free tier (25 free searches per IP in total, then pay per call, subject to shared daily capacity) and extract/render are unavailable. Private key (64 hex, `0x` optional) of a dedicated wallet holding USDC on Base. Enables paid mode. Alias: `POCKET_PRIVATE_KEY` (same name as `@pocket-network/agentic-portal-mcp`). |
 | `AGENTSEARCH_MAX_TOTAL_ATOMIC` | no | Session spend cap in USDC atomic units. Default `1000000` ($1.00). Alias: `POCKET_MAX_TOTAL_ATOMIC`. |
 | `AGENTSEARCH_MAX_PER_CALL_ATOMIC` | no | Lower per-call cap; default and maximum `20000` ($0.020) on the direct route, `5000` ($0.005) on the Pocket route. Alias: `POCKET_MAX_PER_CALL_ATOMIC`. |
 | `AGENTSEARCH_PAYMENT_ROUTE` | no | `direct` (default since 1.6.0: AgentSearch's own x402 API) or `pocket` (Pocket Network Agentic Portal, $0.005 per call). The 1.5.0 switch `AGENTSEARCH_X402_DIRECT=0` also selects `pocket`. |
 | `AGENTSEARCH_BASE_URL` | no | Base URL of your self-hosted API (no trailing slash). When set, search/extract/render use it instead of the paid portal. |
 | `AGENTSEARCH_TIMEOUT_MS` | no | Per-request timeout, 1000–300000 ms (default 30000). |
-| `AGENTSEARCH_API_KEY` | no | Optional `Authorization: Bearer …`. On **401** the client retries once **without** the key. |
+| `AGENTSEARCH_API_KEY` | no | Optional `Authorization: Bearer …` for your self-hosted API (`AGENTSEARCH_BASE_URL`). On **401** the client retries once **without** the key. Without a base URL, a value starting with `as_live_` is used as the card-paid key (same as `AGENTSEARCH_CARD_KEY`). |
 | `AGENTSEARCH_REVIEWS_URL` | no | Review Board URL for the two review tools. Default `https://reviews.agentsearchhq.com`. |
 | `AGENTSEARCH_REVIEW_KEY` | no | Optional Review Board key (`asrb_…`, from the board's `POST /v1/keys`). Also read from `~/.agentsearch/review-key`. Without it, reviews are anonymous and carry less weight. |
 
@@ -212,6 +242,14 @@ See `.env.example`. Never commit a real `.env`.
       }
     }
   }
+}
+```
+
+No crypto wallet? Use a card-paid API key instead of the wallet key ([buy one](https://agentsearchhq.com/pricing#card)):
+
+```json
+"env": {
+  "AGENTSEARCH_CARD_KEY": "as_live_YOUR_KEY"
 }
 ```
 

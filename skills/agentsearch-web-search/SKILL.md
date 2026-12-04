@@ -96,4 +96,4 @@ Discovery document: https://api.agentsearchhq.com/.well-known/x402 . Docs: https
 
 - OpenClaw web_search provider plugin: `openclaw plugins install npm:@agentsearchhq/openclaw-web-search@0.1.1`, then `openclaw config set tools.web.search.provider agentsearch`.
 - Hosted MCP server (Streamable HTTP, free tier): `https://relay.agentsearchhq.com/mcp`
-- MCP package (optional, local; pinned version, installs only when the user runs it): `npx @agentsearchhq/agentsearch-mcp@1.8.7`. Source: https://github.com/agentsearchhq-coder/agentsearch-mcp
+- MCP package (optional, local; pinned version, installs only when the user runs it): `npx @agentsearchhq/agentsearch-mcp@1.9.0`. Source: https://github.com/agentsearchhq-coder/agentsearch-mcp

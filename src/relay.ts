@@ -7,6 +7,8 @@ import { AgentSearchHttpError, requestTimeoutMs, type ExtractRequest, type Rende
 import { hasWalletKey } from "./pocket.js";
 import { SERVER_NAME, SERVER_VERSION } from "./version.js";
 import { PAID_ROUTE_SENTENCE } from "./route.js";
+import { CARD_KEY_SENTENCE, MODE_FREE_WITH_CARD_KEY } from "./cardkey-text.js";
+import { hasCardKey } from "./cardkey.js";
 
 export const FREE_RELAY_URL = "https://relay.agentsearchhq.com";
 /** Free searches per IP in total (lifetime allowance since 2026-11-19, not per day). Name kept for compatibility. */
@@ -36,17 +38,19 @@ export const FREE_RELAY_LIMIT_MESSAGE = [
   "Upgrade to paid search (plus agentsearch_extract and agentsearch_render), paid per call in USDC on Base over x402.",
   PAID_ROUTE_SENTENCE,
   ADD_WALLET,
+  CARD_KEY_SENTENCE,
   "Or set AGENTSEARCH_BASE_URL to your own self-hosted AgentSearch-compatible API.",
 ].join(" ");
 
 export function paidOnlyMessage(tool: "agentsearch_extract" | "agentsearch_render"): string {
   return [
-    `${tool} is a paid tool (USDC on Base over x402). No wallet is configured, so no call was made.`,
+    `${tool} is a paid tool (USDC on Base over x402, or a card-paid API key). No wallet or API key is configured, so no call was made.`,
     PAID_ROUTE_SENTENCE,
     freeTrialEnabled()
       ? `The free tier covers agentsearch_web_search (${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity); the no-wallet ${tool === "agentsearch_extract" ? "extract" : "render"} free trial is not available from this relay right now.`
       : `The free tier covers agentsearch_web_search (${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity). The no-wallet extract/render free trial is turned off (${FREE_TRIAL_ENV_VAR}=0).`,
     ADD_WALLET,
+    CARD_KEY_SENTENCE,
     "Spending is capped per call and AGENTSEARCH_MAX_TOTAL_ATOMIC per session (default $1.00). Or set AGENTSEARCH_BASE_URL to your own self-hosted AgentSearch-compatible API.",
     "The review tools (agentsearch_review_lookup, agentsearch_review_submit) are free and need no setup.",
   ].join(" ");
@@ -56,6 +60,7 @@ export function paidOnlyMessage(tool: "agentsearch_extract" | "agentsearch_rende
 export const FREE_RELAY_LIMIT_MESSAGE_WITH_WALLET = [
   `Free search limit reached: the AgentSearch free tier allows ${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity. The 25 free searches do not reset.`,
   "A wallet key is configured, but search is in free mode (the default). To pay per search call instead ($0.003 on the default direct route, $0.005 with AGENTSEARCH_PAYMENT_ROUTE=pocket; capped per call and by AGENTSEARCH_MAX_TOTAL_ATOMIC per session, default $1.00), set AGENTSEARCH_MODE=paid in the env block of this MCP server and restart the client.",
+  CARD_KEY_SENTENCE,
 ].join(" ");
 
 /** Message when the relay's extract/render free trial is used up (HTTP 429). relayMessage is the relay's own reason, if any. */
@@ -64,8 +69,9 @@ export function freeTrialLimitMessage(tool: "agentsearch_extract" | "agentsearch
   return [
     `Free trial limit reached for ${tool}: the AgentSearch free trial allows ${FREE_TRIAL_DAILY_LIMITS[op]} ${op} calls/day per IP (resets 00:00 UTC), subject to shared daily capacity.`,
     relayMessage ? `Relay said: ${relayMessage.slice(0, 300)}` : "",
-    `Continue with a wallet (USDC on Base, no account, no API key): ${op} costs ${op === "extract" ? "$0.002" : "$0.005"} per call on AgentSearch's own x402 API (the default), or $0.005 with AGENTSEARCH_PAYMENT_ROUTE=pocket. Wallet setup takes about 2 minutes: ${WALLET_SETUP_URL}`,
+    `Continue with a card-paid API key (${op === "extract" ? "$0.002" : "$0.005"} per call from your prepaid balance, see below) or a wallet (USDC on Base, no account, no API key): ${op} costs ${op === "extract" ? "$0.002" : "$0.005"} per call on AgentSearch's own x402 API (the default), or $0.005 with AGENTSEARCH_PAYMENT_ROUTE=pocket. Wallet setup takes about 2 minutes: ${WALLET_SETUP_URL}`,
     ADD_WALLET,
+    CARD_KEY_SENTENCE,
     "Spending is capped per call and AGENTSEARCH_MAX_TOTAL_ATOMIC per session (default $1.00).",
   ].filter(Boolean).join(" ");
 }
@@ -149,7 +155,7 @@ export async function relaySearch(req: SearchRequest): Promise<unknown> {
     signal: AbortSignal.timeout(requestTimeoutMs()),
   });
   const text = await res.text();
-  if (res.status === 429) throw new AgentSearchHttpError(429, hasWalletKey() ? FREE_RELAY_LIMIT_MESSAGE_WITH_WALLET : FREE_RELAY_LIMIT_MESSAGE);
+  if (res.status === 429) throw new AgentSearchHttpError(429, hasCardKey() ? `Free search limit reached: the AgentSearch free tier allows ${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity. The 25 free searches do not reset. ${MODE_FREE_WITH_CARD_KEY}` : hasWalletKey() ? FREE_RELAY_LIMIT_MESSAGE_WITH_WALLET : FREE_RELAY_LIMIT_MESSAGE);
   if (res.status >= 400 && res.status < 500 && text) throw new AgentSearchHttpError(res.status, inputErrorText(res.status, text));
   if (!res.ok) throw new AgentSearchHttpError(res.status, text || res.statusText);
   let data: unknown;
@@ -175,10 +181,14 @@ function lifeToolLabel(op: LifeTool): string {
 export function freeLifeToolLimitMessage(op: LifeTool): string {
   const label = lifeToolLabel(op);
   const price = LIFE_TOOL_PRICES[op];
+  if (hasCardKey()) {
+    return `Free ${label} limit reached: the AgentSearch free tier allows ${FREE_LIFE_TOOL_LIMIT} free ${label} calls per IP in total, then pay per call, subject to shared daily capacity. The ${FREE_LIFE_TOOL_LIMIT} free ${label} calls do not reset. ${MODE_FREE_WITH_CARD_KEY}`;
+  }
   if (hasWalletKey()) {
     return [
       `Free ${label} limit reached: the AgentSearch free tier allows ${FREE_LIFE_TOOL_LIMIT} free ${label} calls per IP in total, then pay per call, subject to shared daily capacity. The ${FREE_LIFE_TOOL_LIMIT} free ${label} calls do not reset.`,
       `A wallet key is configured, but ${label} is in free mode (the default). To pay per ${label} call instead (${price} on the default direct route; capped per call and by AGENTSEARCH_MAX_TOTAL_ATOMIC per session, default $1.00), set AGENTSEARCH_MODE=paid in the env block of this MCP server and restart the client.`,
+      CARD_KEY_SENTENCE,
     ].join(" ");
   }
   return [
@@ -186,6 +196,7 @@ export function freeLifeToolLimitMessage(op: LifeTool): string {
     `Upgrade to paid ${label} (${price} per call in USDC on Base over x402 on AgentSearch's own API).`,
     PAID_ROUTE_SENTENCE,
     ADD_WALLET,
+    CARD_KEY_SENTENCE,
   ].join(" ");
 }
 

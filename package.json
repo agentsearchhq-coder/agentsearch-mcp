@@ -1,11 +1,11 @@
 {
   "name": "@agentsearchhq/agentsearch-mcp",
-  "version": "1.8.7",
+  "version": "1.9.0",
   "mcpName": "io.github.agentsearchhq-coder/agentsearch-mcp",
   "publishConfig": {
     "access": "public"
   },
-  "description": "MCP server for AI agents: free web search (no key, 25 free searches per IP in total, then pay per call), 10 free news, search-and-read and screenshot calls per IP each, plus a no-wallet free trial of URL-to-markdown extract and headless JS render, then pay per call over x402 (USDC on Base) to AgentSearch's own API. Also the free AgentSearch Review Board.",
+  "description": "MCP server for AI agents: free web search (no key, 25 free searches per IP in total, then pay per call), 10 free news, search-and-read and screenshot calls per IP each, plus a no-wallet free trial of URL-to-markdown extract and headless JS render, then pay per call with a card-paid API key (no wallet, AGENTSEARCH_CARD_KEY) or over x402 (USDC on Base) to AgentSearch's own API. Also the free AgentSearch Review Board.",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
@@ -53,7 +53,9 @@
     "x402",
     "usdc",
     "base",
-    "pay-per-call"
+    "pay-per-call",
+    "api-key",
+    "prepaid"
   ],
   "license": "MIT",
   "dependencies": {
