@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.1 (2026-12-05)
+
+- **Card key first when the free tier runs out.** Every free-limit and setup message (search, news, search_and_read, screenshot, extract/render trial, paid-call setup) now lists the card-paid API key as the first, easiest option ("no crypto wallet needed", `AGENTSEARCH_CARD_KEY=as_live_...`), with the crypto wallet (x402, USDC on Base) as the second option. The card link carries a conversion marker (`utm_source=agentsearch-mcp`).
+- README: "Need more than the free tier? Get a card key" line at the top.
+- No behavior change otherwise: same precedence, same prices, same free allowances, no new environment variables.
+
 ## 1.9.0 (2026-12-03)
 
 - **Card-paid prepaid API keys (no crypto wallet).** Set `AGENTSEARCH_CARD_KEY=as_live_...` (bought by card at https://agentsearchhq.com/pricing#card, packs from $5) and every tool (web search, news, extract, render, search_and_read, screenshot) calls `https://api.agentsearchhq.com/v1/{tool}` with `Authorization: Bearer` and pays from the key's balance at the same per-call prices as x402 (search $0.003, news $0.003, extract $0.002, render $0.005, search_and_read $0.005, screenshot $0.004), charged only on success. Results include `billing` (charged, balance, low_balance) from the `X-AgentSearch-*` headers.

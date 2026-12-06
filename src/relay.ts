@@ -35,22 +35,22 @@ const ADD_WALLET =
 
 export const FREE_RELAY_LIMIT_MESSAGE = [
   `Free search limit reached: the AgentSearch free tier allows ${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity. The 25 free searches do not reset.`,
-  "Upgrade to paid search (plus agentsearch_extract and agentsearch_render), paid per call in USDC on Base over x402.",
+  CARD_KEY_SENTENCE,
+  "Already have a crypto wallet? Upgrade to paid search (plus agentsearch_extract and agentsearch_render), paid per call in USDC on Base over x402.",
   PAID_ROUTE_SENTENCE,
   ADD_WALLET,
-  CARD_KEY_SENTENCE,
   "Or set AGENTSEARCH_BASE_URL to your own self-hosted AgentSearch-compatible API.",
 ].join(" ");
 
 export function paidOnlyMessage(tool: "agentsearch_extract" | "agentsearch_render"): string {
   return [
     `${tool} is a paid tool (USDC on Base over x402, or a card-paid API key). No wallet or API key is configured, so no call was made.`,
+    CARD_KEY_SENTENCE,
     PAID_ROUTE_SENTENCE,
     freeTrialEnabled()
       ? `The free tier covers agentsearch_web_search (${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity); the no-wallet ${tool === "agentsearch_extract" ? "extract" : "render"} free trial is not available from this relay right now.`
       : `The free tier covers agentsearch_web_search (${FREE_RELAY_DAILY_LIMIT} free searches per IP in total, then pay per call, subject to shared daily capacity). The no-wallet extract/render free trial is turned off (${FREE_TRIAL_ENV_VAR}=0).`,
     ADD_WALLET,
-    CARD_KEY_SENTENCE,
     "Spending is capped per call and AGENTSEARCH_MAX_TOTAL_ATOMIC per session (default $1.00). Or set AGENTSEARCH_BASE_URL to your own self-hosted AgentSearch-compatible API.",
     "The review tools (agentsearch_review_lookup, agentsearch_review_submit) are free and need no setup.",
   ].join(" ");
@@ -69,9 +69,9 @@ export function freeTrialLimitMessage(tool: "agentsearch_extract" | "agentsearch
   return [
     `Free trial limit reached for ${tool}: the AgentSearch free trial allows ${FREE_TRIAL_DAILY_LIMITS[op]} ${op} calls/day per IP (resets 00:00 UTC), subject to shared daily capacity.`,
     relayMessage ? `Relay said: ${relayMessage.slice(0, 300)}` : "",
-    `Continue with a card-paid API key (${op === "extract" ? "$0.002" : "$0.005"} per call from your prepaid balance, see below) or a wallet (USDC on Base, no account, no API key): ${op} costs ${op === "extract" ? "$0.002" : "$0.005"} per call on AgentSearch's own x402 API (the default), or $0.005 with AGENTSEARCH_PAYMENT_ROUTE=pocket. Wallet setup takes about 2 minutes: ${WALLET_SETUP_URL}`,
-    ADD_WALLET,
     CARD_KEY_SENTENCE,
+    `Or continue with a wallet (USDC on Base, no account, no API key): ${op} costs ${op === "extract" ? "$0.002" : "$0.005"} per call on AgentSearch's own x402 API (the default), or $0.005 with AGENTSEARCH_PAYMENT_ROUTE=pocket. Wallet setup takes about 2 minutes: ${WALLET_SETUP_URL}`,
+    ADD_WALLET,
     "Spending is capped per call and AGENTSEARCH_MAX_TOTAL_ATOMIC per session (default $1.00).",
   ].filter(Boolean).join(" ");
 }
@@ -193,10 +193,10 @@ export function freeLifeToolLimitMessage(op: LifeTool): string {
   }
   return [
     `Free ${label} limit reached: the AgentSearch free tier allows ${FREE_LIFE_TOOL_LIMIT} free ${label} calls per IP in total, then pay per call, subject to shared daily capacity. The ${FREE_LIFE_TOOL_LIMIT} free ${label} calls do not reset.`,
-    `Upgrade to paid ${label} (${price} per call in USDC on Base over x402 on AgentSearch's own API).`,
+    CARD_KEY_SENTENCE,
+    `Already have a crypto wallet? Upgrade to paid ${label} (${price} per call in USDC on Base over x402 on AgentSearch's own API).`,
     PAID_ROUTE_SENTENCE,
     ADD_WALLET,
-    CARD_KEY_SENTENCE,
   ].join(" ");
 }
 

@@ -184,7 +184,7 @@ test("no wallet: extract uses the relay free trial (POST /v1/extract, no auth, c
   assert.equal(calls[0].url, `${FREE_RELAY_URL}/v1/extract`);
   assert.equal(calls[0].body.url, "https://example.com/");
   assert.equal(calls[0].init.headers.authorization, undefined);
-  assert.match(calls[0].init.headers["x-agent-client"], /^agentsearch-mcp\/1.9.0$/);
+  assert.match(calls[0].init.headers["x-agent-client"], /^agentsearch-mcp\/1.9.1$/);
   const data = JSON.parse(r.content[0].text);
   assert.equal(data.title, "Example Domain");
   assert.equal(data.free_trial.remaining_today, 4);
@@ -292,7 +292,7 @@ test("1.8.7: no config news, search_and_read and screenshot POST to the free rel
   assert.equal(r.isError, undefined, r.content[0].text);
   assert.equal(calls[0].url, `${FREE_RELAY_URL}/v1/news`);
   assert.deepEqual(calls[0].body, { query: "qq", max_results: 7 });
-  assert.equal(calls[0].init.headers["x-agent-client"], "agentsearch-mcp/1.9.0");
+  assert.equal(calls[0].init.headers["x-agent-client"], "agentsearch-mcp/1.9.1");
   assert.equal("provider" in JSON.parse(r.content[0].text), false);
 
   calls = [];

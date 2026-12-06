@@ -7,7 +7,8 @@ import { generatePrivateKey } from "viem/accounts";
 import { createServer } from "../dist/server.js";
 import { backendMode } from "../dist/backend.js";
 import { cardKeyErrorText, cardKeyFingerprint, hasCardKey, readCardKey, BUY_KEY_URL } from "../dist/cardkey.js";
-import { FREE_RELAY_LIMIT_MESSAGE, freeLifeToolLimitMessage, paidOnlyMessage } from "../dist/relay.js";
+import { FREE_RELAY_LIMIT_MESSAGE, freeLifeToolLimitMessage, paidOnlyMessage, freeTrialLimitMessage } from "../dist/relay.js";
+import { BUY_KEY_URL_CAP } from "../dist/cardkey-text.js";
 import { DIRECT_SETUP_MESSAGE } from "../dist/direct.js";
 
 const ENV_KEYS = ["AGENTSEARCH_CARD_KEY", "AGENTSEARCH_API_KEY", "AGENTSEARCH_API_URL", "AGENTSEARCH_MODE", "AGENTSEARCH_BASE_URL",
@@ -95,7 +96,7 @@ test("search with a card key POSTs /v1/search with Bearer and returns billing fr
   assert.equal(calls[0].url, "https://api.agentsearchhq.com/v1/search");
   assert.equal(calls[0].init.method, "POST");
   assert.equal(calls[0].init.headers.authorization, `Bearer ${KEY}`);
-  assert.match(calls[0].init.headers["x-agent-client"], /^agentsearch-mcp\/1\.9\.0$/);
+  assert.match(calls[0].init.headers["x-agent-client"], /^agentsearch-mcp\/1\.9\.1$/);
   assert.deepEqual(calls[0].body, { query: "x402 protocol", max_results: 5 });
   const d = parse(r);
   assert.equal(d.billing.route, "agentsearch-api-key");
@@ -168,7 +169,7 @@ test("AGENTSEARCH_API_URL must be https (key never sent in clear text)", async (
 
 test("free-limit and setup messages mention the card option (pricing#card) alongside the wallet, and never 'per day' for search", () => {
   for (const m of [FREE_RELAY_LIMIT_MESSAGE, freeLifeToolLimitMessage("news"), paidOnlyMessage("agentsearch_extract"), DIRECT_SETUP_MESSAGE]) {
-    assert.ok(m.includes(BUY_KEY_URL), m.slice(0, 80));
+    assert.ok(m.includes(BUY_KEY_URL_CAP), m.slice(0, 80));
     assert.match(m, /AGENTSEARCH_CARD_KEY/);
     assert.match(m, /wallet/i);
   }
@@ -205,4 +206,15 @@ test("cardKeyErrorText scrubs the key from server text", () => {
   const t = cardKeyErrorText("search", 401, { error: "invalid_api_key", message: `bad ${KEY}` }, KEY);
   assert.ok(!t.includes(KEY));
   assert.match(t, /\[key\]/);
+});
+
+test("1.9.1: the card key is the first upgrade option in every free-limit and setup message, wallet second, with a utm marker", () => {
+  for (const [name, m] of [["search", FREE_RELAY_LIMIT_MESSAGE], ["news", freeLifeToolLimitMessage("news")], ["extract", paidOnlyMessage("agentsearch_extract")], ["direct setup", DIRECT_SETUP_MESSAGE], ["trial", freeTrialLimitMessage("agentsearch_extract")]]) {
+    const card = m.indexOf("buy a prepaid AgentSearch API key by card");
+    const wallet = m.search(/Already have a crypto wallet|Or, if you already|Or continue with a wallet|To add a wallet|Wallet setup/);
+    assert.ok(card >= 0, name);
+    assert.ok(card < wallet || wallet < 0, name + ": card first");
+    assert.ok(m.includes("utm_source=agentsearch-mcp&utm_medium=limit-message&utm_campaign=cardkey-first#card"), name);
+    assert.match(m, /no crypto wallet needed/, name);
+  }
 });
